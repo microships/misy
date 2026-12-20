@@ -1,6 +1,8 @@
 """Print a versioned reading list from the MSP reference graph."""
 
 import argparse
+from collections import deque
+import json
 import os
 from pathlib import Path
 import re
@@ -72,32 +74,68 @@ def resolve(key, workspace):
     return index, tag, f"{github}/blob/{commit}/{source}"
 
 
+def index_url(key):
+    folder = "sigil" if key == "msp" else "msd"
+    return f"https://github.com/microships/{key}/blob/main/{folder}/index.toml"
+
+
 def walk(workspace):
-    queue = ["msp"]
-    seen = set()
+    """Resolve each protocol once in breadth-first order, retaining back edges."""
+    queue = deque(["msp"])
+    discovered = {"msp"}
+    protocols = []
     while queue:
-        key = queue.pop(0)
-        if key in seen:
-            continue
+        key = queue.popleft()
         index, tag, link = resolve(key, workspace)
-        seen.add(key)
+        topics = {}
         for target, edge in index["references"].items():
-            url = f"https://github.com/microships/{target}"
-            folder = "sigil" if target == "msp" else "msd"
-            if (target not in REPOS or edge["github"] != url or
-                    edge["index"] != f"{url}/blob/main/{folder}/index.toml" or
+            if (target not in REPOS or
+                    edge["github"] != f"https://github.com/microships/{target}" or
+                    edge["index"] != index_url(target) or
                     edge["selection"] != "latest-stable"):
                 raise ValueError(f"invalid reference from {key} to {target}")
-            queue.append(target)
-        print(f"- [{key.upper()} {tag}]({link})")
-    if seen != set(REPOS):
-        raise ValueError(f"unreachable protocols: {sorted(set(REPOS) - seen)}")
+            topic = edge["topic"]
+            if not isinstance(topic, str) or not topic.strip():
+                raise ValueError(f"missing topic from {key} to {target}")
+            topics[target] = topic
+            if target not in discovered:
+                discovered.add(target)
+                queue.append(target)
+        protocols.append({
+            "key": key,
+            "phase": index["document"]["phase"],
+            "index": index_url(key),
+            "tag": tag,
+            "source": link,
+            "references": topics,
+        })
+    missing = set(REPOS) - discovered
+    if missing:
+        raise ValueError(f"unreachable protocols: {sorted(missing)}")
+    return protocols
+
+
+def reading_list(workspace, context=False):
+    # Validate the whole graph before emitting anything for an assistant to reuse.
+    protocols = walk(workspace)
+    if context:
+        return json.dumps({
+            "selection": "latest-stable",
+            "origin": "workspace" if workspace else "github",
+            "protocols": protocols,
+        }, ensure_ascii=False, indent=2)
+    return "\n".join(
+        f"- [{p['key'].upper()} {p['tag']}]({p['source']})" for p in protocols
+    )
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--workspace", type=Path, help="use local checkouts and tags")
+    parser.add_argument("--context", action="store_true",
+                        help="emit a compact JSON map of phases, sources and reference topics")
+    args = parser.parse_args()
     try:
-        walk(parser.parse_args().workspace)
+        print(reading_list(args.workspace, args.context))
     except (OSError, URLError, KeyError, ValueError, subprocess.SubprocessError) as exc:
         sys.exit(f"Onboarding incomplete: {exc}. Check access or use --workspace.")

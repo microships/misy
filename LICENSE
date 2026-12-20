@@ -1,7 +1,38 @@
+Misy Personal and Educational Use License
+
 Copyright © 2026 Lucas Nicolás Masiero. All rights reserved.
 
-All original Microships materials are proprietary. No permission is granted under this notice to copy, reproduce, modify, adapt, translate, distribute, sublicense, publish, sell, or commercially exploit these materials without prior written authorization from the copyright holder, except as permitted by applicable law.
+Scope
 
+This license covers the original Misy instructions, documentation, discovery
+helper and tests in this repository (the "Materials"). It does not license
+the Microships protocols, tools or other projects linked from this repository.
 Third-party materials remain subject to their respective licenses.
 
-No trademark or patent license is granted under this notice. Access to these materials does not, by itself, constitute a license or transfer of intellectual property rights.
+Permission
+
+The copyright holder grants you a free, non-exclusive, non-transferable
+license to use the Materials solely for noncommercial personal or educational
+purposes. For those purposes you may
+
+- download, clone, store and run the Materials,
+- make private copies and private adaptations, and
+- provide the Materials or your private adaptations to a local or hosted
+  AI assistant for processing on your behalf in a private session.
+
+Keep this copyright notice and the applicable license notice with your copies
+and adaptations. A copy of misy.md used on its own may retain the notice and
+license link in that file.
+
+Restrictions
+
+This license does not permit commercial use, use in paid client work, sale,
+sublicensing, redistribution, publication of copies or adaptations, or offering
+Misy to others as a hosted assistant. You may share links to the original
+repository. For other uses, obtain prior written permission from the copyright
+holder at support@microships.org.
+
+These restrictions do not limit rights granted by applicable law or the
+rights to view and fork the public repository under GitHub's Terms of Service.
+No trademark or patent license is granted. All rights not expressly granted
+are reserved.

@@ -1,7 +1,55 @@
-# Microships agents
+# Meet Misy
 
-Start with [developer.md](developer.md). It follows the GitHub references from MSP through Design, Assembly and Distribution.
+**[Misy](misy.md)** is the Microships engineering assistant. She helps you reason about a microservice as a circuit, from the first incoming call to a verified release.
 
-The optional [reading list generator](onboard.py) resolves stable tags and prints immutable source links. It requires Python 3.11+ and Git. Use `python3 onboard.py --workspace /path/to/workspace` with existing checkouts. Run `python3 onboard.py` to follow the five public GitHub indexes from MSP and verify each tagged paper’s heading. It never changes branches or installs software.
+Free for **noncommercial personal or educational use** under the [Misy license](LICENSE).
+
+## Try Misy with one file
+
+Open [misy.md](misy.md) or [download the raw Markdown](https://raw.githubusercontent.com/microships/misy/main/misy.md) and give it to an assistant that can read Markdown and access public GitHub repositories. Choose it as project instructions or attach it to the conversation. Preserve any instructions already in your project.
+
+Try this prompt with a service you know.
+
+> Misy, initialize from MSP. A booking service receives a request, checks availability and writes a reservation. Draw its Entry, Core and Exit. Does the response need its own pin? Cite the protocol sections you used.
+
+If your assistant reads `AGENTS.md`, keep `misy.md` beside your project instructions and add a line such as “For Microships work, read `misy.md` and follow its initialization steps.” The repository’s short `AGENTS.md` relies on that companion file.
+
+The Markdown file contains the role and the discovery procedure. Your assistant provides the runtime. The optional Python helper only builds the reading list.
+
+## Use the repository
+
+Clone this repository and open the directory in your coding assistant. [AGENTS.md](AGENTS.md) points assistants that read repository instructions to Misy. If your assistant needs an explicit file, select `misy.md`.
+
+~~~sh
+git clone https://github.com/microships/misy.git
+cd misy
+python3 onboard.py --context
+~~~
+
+The helper requires Git and Python 3.11+. Use `python3 onboard.py` for Markdown links or add `--workspace /path/to/workspace` to either command for local protocol checkouts. Public discovery needs no private Microships tools.
+
+## How Misy finds a rule
+
+~~~mermaid
+flowchart LR
+    Misy --> MSP
+    MSP --> MSN
+    MSP --> MSM
+    MSP --> MSA
+    MSP --> MST
+    MSM --> MSN
+    MSM --> MSA
+    MSA --> MST
+~~~
+
+Misy starts at the [MSP index](https://github.com/microships/msp/blob/main/sigil/index.toml) and follows references breadth first. The diagram shows a selection of edges. A visited set prevents loops. The context map holds source links, editions and topics. Misy opens the relevant sections on demand and respects the project's pinned versions.
+
+For worked examples, see [M-Auth](https://catalog.microships.org/products/mship-auth/0.2.0/) and [M-Reservation](https://catalog.microships.org/products/mship-reservation/0.2.0/).
+
+## Using and sharing Misy
+
+You can clone the repository, run the helper, adapt Misy privately and use her in a private session with an AI assistant for noncommercial personal or educational purposes. Keep the notice and license link when using `misy.md` on its own.
+
+To share Misy with classmates, link to [the original repository](https://github.com/microships/misy). For commercial use, redistribution or publishing an adaptation, request written permission from [support@microships.org](mailto:support@microships.org). The linked protocols and tools have their own licenses.
 
 Copyright © 2026 Lucas Nicolás Masiero. All rights reserved. See [LICENSE](LICENSE).
