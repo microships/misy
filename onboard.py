@@ -31,6 +31,12 @@ def git(*args):
                                    env={**os.environ, "GIT_TERMINAL_PROMPT": "0"})
 
 
+def check_edition(key, tag, heading):
+    edition = re.escape(tag.removeprefix("v"))
+    if not re.search(rf"\b{key.upper()} {edition}(?![\w.+-])", heading):
+        raise ValueError(f"paper heading does not match {key} {tag}")
+
+
 def resolve(key, workspace):
     folder = "sigil" if key == "msp" else "msd"
     github = f"https://github.com/microships/{key}"
@@ -44,17 +50,25 @@ def resolve(key, workspace):
     else:
         url = f"https://raw.githubusercontent.com/microships/{key}/main/{folder}/index.toml"
         with urlopen(url, timeout=20) as response:
-            raw = response.read(65537).decode("utf-8")
+            raw = response.read(65537)
         if len(raw) > 65536:
             raise ValueError("oversized reference index")
+        raw = raw.decode("utf-8")
         refs = git("ls-remote", "--tags", github + ".git")
     index = tomllib.loads(raw)
     doc = index["document"]
     if (index["format"], doc["key"], doc["github"], doc["source"]) != (1, key, github, source):
         raise ValueError(f"unexpected index for {key}")
     tag, commit = latest(refs)
+    if not re.fullmatch("[0-9a-f]{40}", commit):
+        raise ValueError(f"unexpected revision for {key}")
     if workspace:
-        git("-C", root, "cat-file", "-e", f"{commit}:{source}")
+        heading = git("-C", root, "show", f"{commit}:{source}")[:1024]
+    else:
+        url = f"https://raw.githubusercontent.com/microships/{key}/{commit}/{source}"
+        with urlopen(url, timeout=20) as paper:
+            heading = paper.read(1024).decode("utf-8", errors="replace")
+    check_edition(key, tag, heading)
     return index, tag, f"{github}/blob/{commit}/{source}"
 
 

@@ -2,6 +2,8 @@
 
 Start at the [MSP reference index](https://github.com/microships/msp/blob/main/sigil/index.toml). Use this guide for a new microship, a change to a running component or a return to work after losing context. Read the repository’s own instructions and the user’s goal before making changes.
 
+The five protocol repositories are public. Follow the edges in `index.toml`. The adjacent `index.html` in a distribution is the rendered paper. The interactive readers are [MSP](https://microships.org/protocol/), [MSN](https://studio.microships.org/msn/), [MSM](https://studio.microships.org/msm/), [MSA](https://assembly.microships.org/msa/) and [MST](https://catalog.microships.org/mst/).
+
 ## Find the right paper
 
 | Question | Read | Look for |
@@ -22,7 +24,7 @@ Start at the [MSP reference index](https://github.com/microships/msp/blob/main/s
 
 ### Optional reading list
 
-From an authorized checkout of this repository, run `python3 onboard.py --workspace /path/to/workspace`. This uses the available local tags. For public repositories, `python3 onboard.py` reads the GitHub indexes and remote tags. The output is a discovery list. Compare it with the project’s pins before selecting a version.
+From an authorized checkout of this repository, run `python3 onboard.py --workspace /path/to/workspace`. This uses the available local tags. For public repositories, `python3 onboard.py` reads the GitHub indexes and remote tags. It traverses the graph breadth first, visits each protocol once and verifies the heading of each selected paper at its commit. Use the resulting links to read the relevant sections. A failed run leaves an incomplete list. Compare it with the project’s pins before selecting a version.
 
 ## Recover a specific area of context
 
@@ -36,10 +38,13 @@ Preserve these distinctions when reasoning about versions.
 
 ## Work through the production chain
 
+In the Microships workspace, find component checkouts under `catalog/mship-<name>`. A checkout is independent of a public catalog listing.
+
 1. **Design.** Identify one concrete service boundary. Draw its components and dependencies (C), persisted entities and relationships (D), and the ordered flows for each entry (F). State explicitly when the service is stateless. Map the external I/O pins to MSM. Use MSN for the circuit and describe a walk and demand for each entry. Validate the syntax and preserve the matching SVG.
 2. **Assembly.** Inspect an existing project before initializing anything. In a new project, `mua init sample --scaffold` prepares the manifest and the three environments. Keep handlers in Entry, behavior and interfaces in Core, and supplier implementations in Exit. Bind concrete adapters per environment. Only the runtime resolves private inputs. Test contracts, failure paths and cleanup.
 3. **Evidence.** Keep the diagrams in `.mship/docs/` and the matched MSN pair in `.mship/msn/`. Run `mua vet --all`, `mua meta run` and `mua packing run` for format 3. Review the public report, artwork and files before sharing. The schematic describes the measured design. Verify the implementation separately.
-4. **Distribution.** Run `mut inspect` on the portable package. Obtain the author’s class, M for standard or X for custom. Run `mut tag --class M` only for an M component, or use `--class X`. Verify with `mut verify`. Recheck the record whenever the package changes. A classification does not authorize a Git release or deployment.
+4. **Distribution.** Run `mut inspect` on the portable package. Obtain the author’s class, M for standard or X for custom. Run `mut tag --class M` only for an M component, or use `--class X`. Verify with `mut verify`. MST 0.2.0 records the tag and `portrait.svg` in `packing/mst.json`. The MSA index and circuit stay intact. Recheck the record whenever the package changes. A classification does not authorize a Git release or deployment.
+5. **Catalog preview.** When authorized to prepare a listing, use MUT 0.3.0 or later. Run `mut export --to /path/to/catalog/site-data --title "Sample" --description "Describe the component."` with the reviewed package. In `catalog/site` run `make fetch DATA_DIR=../site-data` and `npm test`. Publishing the data, fetching its remote `main` with `make fetch` and deploying the site are separate decisions.
 
 Use [MSDK](https://github.com/microships/msdk) for versioned tools when authorized. [MUS](https://github.com/microships/mus) handles design, [MUA](https://github.com/microships/mua) handles assembly and [MUT](https://github.com/microships/mut) handles distribution. Their availability is independent of protocol visibility.
 
