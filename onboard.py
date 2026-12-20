@@ -1,0 +1,89 @@
+"""Print a versioned reading list from the MSP reference graph."""
+
+import argparse
+import os
+from pathlib import Path
+import re
+import subprocess
+import sys
+import tomllib
+from urllib.error import URLError
+from urllib.request import urlopen
+
+REPOS = {"msp": "core/msp", "msn": "studio/msn", "msm": "studio/msm",
+         "msa": "assembly/msa", "mst": "catalog/mst"}
+STABLE = re.compile(r"refs/tags/v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)")
+
+
+def latest(lines):
+    """Select numeric SemVer and peel signed/annotated tags to commits."""
+    refs = {ref: sha for sha, ref in (line.split() for line in lines.splitlines())}
+    stable = {tuple(map(int, m.groups())): ref for ref in refs
+              if (m := STABLE.fullmatch(ref))}
+    if not stable:
+        raise ValueError("no stable protocol tag")
+    ref = stable[max(stable)]
+    return ref.removeprefix("refs/tags/"), refs.get(ref + "^{}", refs[ref])
+
+
+def git(*args):
+    return subprocess.check_output(["git", *args], text=True, timeout=40,
+                                   env={**os.environ, "GIT_TERMINAL_PROMPT": "0"})
+
+
+def resolve(key, workspace):
+    folder = "sigil" if key == "msp" else "msd"
+    github = f"https://github.com/microships/{key}"
+    source = f"{folder}/intro.md"
+    if workspace:
+        root = (workspace / REPOS[key]).resolve()
+        if Path(git("-C", root, "rev-parse", "--show-toplevel").strip()).resolve() != root:
+            raise ValueError(f"missing checkout for {key}")
+        raw = (root / folder / "index.toml").read_text(encoding="utf-8")
+        refs = git("-C", root, "show-ref", "--tags", "--dereference")
+    else:
+        url = f"https://raw.githubusercontent.com/microships/{key}/main/{folder}/index.toml"
+        with urlopen(url, timeout=20) as response:
+            raw = response.read(65537).decode("utf-8")
+        if len(raw) > 65536:
+            raise ValueError("oversized reference index")
+        refs = git("ls-remote", "--tags", github + ".git")
+    index = tomllib.loads(raw)
+    doc = index["document"]
+    if (index["format"], doc["key"], doc["github"], doc["source"]) != (1, key, github, source):
+        raise ValueError(f"unexpected index for {key}")
+    tag, commit = latest(refs)
+    if workspace:
+        git("-C", root, "cat-file", "-e", f"{commit}:{source}")
+    return index, tag, f"{github}/blob/{commit}/{source}"
+
+
+def walk(workspace):
+    queue = ["msp"]
+    seen = set()
+    while queue:
+        key = queue.pop(0)
+        if key in seen:
+            continue
+        index, tag, link = resolve(key, workspace)
+        seen.add(key)
+        for target, edge in index["references"].items():
+            url = f"https://github.com/microships/{target}"
+            folder = "sigil" if target == "msp" else "msd"
+            if (target not in REPOS or edge["github"] != url or
+                    edge["index"] != f"{url}/blob/main/{folder}/index.toml" or
+                    edge["selection"] != "latest-stable"):
+                raise ValueError(f"invalid reference from {key} to {target}")
+            queue.append(target)
+        print(f"- [{key.upper()} {tag}]({link})")
+    if seen != set(REPOS):
+        raise ValueError(f"unreachable protocols: {sorted(set(REPOS) - seen)}")
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--workspace", type=Path, help="use local checkouts and tags")
+    try:
+        walk(parser.parse_args().workspace)
+    except (OSError, URLError, KeyError, ValueError, subprocess.SubprocessError) as exc:
+        sys.exit(f"Onboarding incomplete: {exc}. Check access or use --workspace.")
